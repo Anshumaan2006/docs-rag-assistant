@@ -1,3 +1,13 @@
+import re
+NOISE = re.compile(
+    r"^\d{1,2}/\d{1,2}/\d{2},\s+\d{1,2}:\d{2}\s*[AP]M\b.*$"   # browser header line
+    r"|^https://scikit-learn\.org/\S+\s+\d+/\d+$"             # browser footer line
+)
+
+
+def clean_text(text):
+    """Remove the browser header and footer lines that Chrome adds to every page."""
+    return "\n".join(line for line in text.splitlines() if not NOISE.match(line.strip()))
 from pathlib import Path
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -10,7 +20,7 @@ def load_pdfs():
     for pdf_path in DATA_DIR.glob("*.pdf"):
         reader = PdfReader(pdf_path)
         for page_number, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
+            text = clean_text(page.extract_text() or "") or ""
             if text.strip():
                 pages.append({"text": text, "source": pdf_path.name, "page": page_number})
     return pages
